@@ -1,0 +1,67 @@
+/* 寻镜 LensPin · 系统工作台
+   一个共享地图底座 + 三种自适应工作态：
+   - data-layout="narrow"   态 1 · 实拍排期（左 360px 窄栏 + 右 70% 主地图 + 底时间线）
+   - data-layout="medium"   态 2A · 对标找景（左 440px 中宽栏 + 右 500m 业态对比图层）
+   - data-layout="bottom"   态 2B · 漫剧资产（上地图看穿帮 + 下横向宽幅分镜画廊）
+   - data-layout="center"   态 3 · 聚焦输入 / 发布交付（居中 840px 宽画布浮于柔化底图之上）
+   - data-layout="map-pick" 临时地图画圈选区态（从剧本宽画布临时收起看全图） */
+
+:root {
+  --bg: #ffffff;
+  --surface: rgba(255, 255, 255, 0.90);
+  --surface-strong: rgba(255, 255, 255, 0.96);
+  --surface-subtle: #f6f8fb;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #94a3b8;
+  --line: rgba(15, 23, 42, 0.08);
+  --line-strong: rgba(15, 23, 42, 0.14);
+  --accent: #4f46e5;
+  --accent-blue: #2f6af0;
+  --accent-soft: rgba(79, 70, 229, 0.08);
+  --amber: #f08a1e;
+  --amber-soft: rgba(240, 138, 30, 0.12);
+  --green: #10b981;
+  --green-soft: rgba(16, 185, 129, 0.11);
+  --red: #ef4444;
+  --red-soft: rgba(239, 68, 68, 0.10);
+  --shadow-float: 0 16px 40px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 6px 18px rgba(15, 23, 42, 0.07);
+  --topbar-h: 52px;
+  --content-top: 76px; /* 顶栏下沿 + 间距，所有面板 / 抽屉的统一起点 */
+  --panel-w: 360px;
+  --panel-w-md: 440px;
+  --bottom-dock-h: 296px;
+  --gap: 14px;
+  --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "PingFang SC", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, textarea, input {
+  font: inherit;
+  color: inherit;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  overflow: hidden;
+}
+

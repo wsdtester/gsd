@@ -1,0 +1,155 @@
+/* ---------------------------------------------------------------- 顶栏内的业务操作（降雨 / 发布） */
+.ctrl-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-sm);
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 580;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.ctrl-btn:hover {
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--ink);
+}
+
+.ctrl-btn.is-on {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.ctrl-badge {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ctrl-btn.is-on .ctrl-badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.ctrl-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin: 0 2px;
+}
+
+.export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.export-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.22);
+}
+
+.export-btn.is-active {
+  background: linear-gradient(135deg, #3f78ff 0%, #5b4dff 100%);
+  box-shadow: 0 10px 24px rgba(79, 70, 229, 0.30);
+}
+
+/* ---------------------------------------------------------------- 右下角纯地图视图控件 */
+.map-zoom-controls {
+  position: absolute;
+  right: 20px;
+  bottom: 76px; /* 让出右下角「一键展示」按键（40px 高 + 间距） */
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-sm);
+  transition: bottom 0.25s ease, opacity 0.2s ease;
+}
+
+.app[data-layout="center"] .map-zoom-controls,
+.app[data-layout="canvas"] .map-zoom-controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-tool-btn {
+  width: 34px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 650;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.map-tool-btn:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--ink);
+}
+
+.map-tool-btn.is-on {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.map-tool-btn--wide {
+  width: auto;
+  min-width: 34px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.map-tool-sep {
+  width: 18px;
+  height: 1px;
+  background: var(--line);
+  margin: 3px 0;
+}
+

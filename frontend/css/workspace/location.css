@@ -1,0 +1,103 @@
+/* ---------------------------------------------------------------- 勘景页 · 取景设置与检索状态
+   勘景页顶部常展开；漫剧画布顶栏里是弹出式（.loc-box--popover）。 */
+.loc-box {
+  position: relative;
+  margin: 0 0 12px;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+
+.loc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12.5px;
+  font-weight: 680;
+  color: var(--ink);
+}
+.loc-head::-webkit-details-marker { display: none; }
+.loc-head::after {
+  content: "▾";
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--ink-3);
+  transition: transform 0.16s ease;
+}
+.loc-box:not([open]) .loc-head::after { transform: rotate(-90deg); }
+
+.loc-hint {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loc-body { margin-top: 6px; }
+
+/* 漫剧画布顶栏：收起时只露一个按钮，展开后悬浮在画布之上 */
+.loc-box--popover { margin: 0; padding: 0; border: 0; background: transparent; }
+.loc-box--popover .loc-head {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.loc-box--popover .loc-body {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: min(360px, 88vw);
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+}
+
+/* 检索状态条 */
+.recall-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.recall-status span { flex: 1; min-width: 0; }
+.recall-status .ghost-btn { height: 26px; padding: 0 10px; font-size: 11.5px; }
+.recall-status.is-ok { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.06); color: #047857; }
+.recall-status.is-warn { border-color: rgba(234, 88, 12, 0.35); background: rgba(255, 247, 237, 0.9); color: #c2410c; }
+.recall-status.is-error { border-color: rgba(239, 68, 68, 0.3); background: rgba(254, 242, 242, 0.9); color: #b91c1c; }
+.recall-status.is-loading i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(79, 70, 229, 0.25);
+  border-top-color: var(--accent);
+  animation: recallSpin 0.8s linear infinite;
+}
+@keyframes recallSpin { to { transform: rotate(360deg); } }
+
+.recall-foot { margin-top: 10px; }

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>寻镜 LensPin · 空间选景与排期工作台</title>
+  <link rel="stylesheet" href="css/workspace.css?v=31" />
+  <link rel="stylesheet" href="css/demo-player.css?v=6" />
+</head>
+<body>
+  <div class="app" id="app" data-layout="center" data-tab="script">
+    <!-- 全画幅地图舞台（一个共享空间底座，随三种工作态切换图层与视口重心） -->
+    <main class="map-viewport" id="mapViewport" aria-label="高德空间选景地图">
+      <!-- 高德 JS API 2.1+ 3D 地图（加载成功后接管底图，失败时保持下方静态底图） -->
+      <div class="amap-container" id="amapContainer"></div>
+      <div class="amap-badge" id="amapBadge" hidden></div>
+      <div class="map-plane" id="mapPlane">
+        <div class="map-canvas" id="mapCanvas">
+          <img class="map-basemap" id="mapBasemap" alt="" draggable="false" />
+          <svg class="map-svg" id="mapSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="map-geo-layer" id="mapGeoLayer"></div>
+          <div class="map-spot-layer" id="mapSpotLayer"></div>
+          <div class="map-cam-layer" id="mapCamLayer"></div>
+          <div class="map-logi-layer" id="mapLogiLayer"></div>
+          <div class="map-pick-rect" id="mapPickRect" hidden>
+            <span class="pick-handle pick-handle--nw" data-pick-handle="nw"></span>
+            <span class="pick-handle pick-handle--ne" data-pick-handle="ne"></span>
+            <span class="pick-handle pick-handle--sw" data-pick-handle="sw"></span>
+            <span class="pick-handle pick-handle--se" data-pick-handle="se"></span>
+            <em class="pick-label" id="mapPickLabel">取景片区</em>
+          </div>
+        </div>
+      </div>
+
+      <!-- 居中宽画布激活时的柔化底图遮罩（态 3：剧本输入 / 发布与交付） -->
+      <div class="stage-backdrop" id="stageBackdrop" hidden></div>
+
+      <!-- 图层语义浮标（对标模式 / 地图画圈模式提示） -->
+      <div class="map-layer-pill" id="mapLayerPill" hidden>
+        <span class="layer-dot"></span>
+        <span id="mapLayerText">原址和附近同类地点</span>
+        <button type="button" class="layer-action-btn" id="layerCaptureBtn" hidden>截取到参考卡</button>
+        <button type="button" class="layer-action-btn" id="layerActionBtn" hidden>完成并返回勘景</button>
+      </div>
+
+      <!-- 雨天预案切换时的短时对比浮层：室内点与排期变化一眼可见 -->
+      <div class="rain-shift" id="rainShift" hidden aria-live="polite">
+        <div class="rain-shift-card">
+          <div class="rain-shift-head">
+            <strong id="rainShiftTitle">雨天预案</strong>
+            <button type="button" class="rain-shift-close" id="rainShiftClose" aria-label="关闭">×</button>
+          </div>
+          <ul class="rain-shift-list" id="rainShiftList"></ul>
+          <p class="rain-shift-foot" id="rainShiftFoot"></p>
+        </div>
+      </div>
+
+      <!-- 右下角纯地图视图控件：3D / 放大 / 缩小 / 居中 -->
+      <div class="map-zoom-controls" id="mapZoomControls" aria-label="地图视角控制">
+        <button type="button" class="map-tool-btn map-tool-btn--wide" id="satelliteBtn" aria-pressed="false" title="卫星影像加路网">卫星</button>
+        <button type="button" class="map-tool-btn map-tool-btn--wide" id="trafficBtn" aria-pressed="false" title="实时路况">路况</button>
+        <span class="map-tool-sep" aria-hidden="true"></span>
+        <button type="button" class="map-tool-btn" id="toggle3dBtn" aria-pressed="false" title="切换 3D 视角">3D</button>
+        <span class="map-tool-sep" aria-hidden="true"></span>
+        <button type="button" class="map-tool-btn" id="zoomInBtn" title="放大地图">+</button>
+        <button type="button" class="map-tool-btn" id="zoomOutBtn" title="缩小地图">−</button>
+        <span class="map-tool-sep" aria-hidden="true"></span>
+        <button type="button" class="map-tool-btn" id="logiMapBtn" title="在地图上展开 300m 后勤圈与 500m 剧后承接圈">圈</button>
+        <button type="button" class="map-tool-btn" id="resetViewBtn" title="重置居中视角">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
+      </div>
+
+      <!-- 底部居中电影时间线排期条（仅在实拍态 1 下显示） -->
+      <section class="timeline-dock" id="timelineDock" aria-label="全天光影与拍摄时间线">
+        <div class="tl-head">
+          <div class="tl-meta">
+            <span class="tl-timecode" id="tlTimecode">17:15</span>
+            <span class="tl-phase" id="tlPhase">黄昏逆光窗 · 太阳方位 262° · 仰角 6.8°</span>
+          </div>
+          <div class="tl-legend" id="tlLegend">
+            <span><i class="swatch swatch--golden"></i>黄金光影</span>
+            <span><i class="swatch swatch--blue"></i>蓝调</span>
+            <span title="片区避峰时段由创作者配置（默认 10:00–17:00），可在排期面板修改；不读取点位级实时客流"><i class="swatch swatch--peak"></i>客流避峰</span>
+            <span><i class="swatch swatch--transit"></i>转场</span>
+            <span><i class="swatch swatch--open"></i>营业窗</span>
+          </div>
+        </div>
+        <div class="tl-track" id="tlTrack">
+          <div class="tl-ticks" id="tlTicks"></div>
+          <div class="tl-canvas">
+            <svg class="tl-sun-svg" id="tlSunSvg" preserveAspectRatio="none"></svg>
+            <div class="tl-clips" id="tlClips"></div>
+            <div class="tl-playhead" id="tlPlayhead">
+              <span class="tl-playhead-cap"></span>
+            </div>
+          </div>
+        </div>
+        <div class="tl-legs" id="tlLegs"></div>
+        <p class="tl-note" id="tlNote">原幕序将重排到全天时间轴</p>
+      </section>
+    </main>
+
+    <!-- 顶部全局导航栏：品牌 · 创作模式 · 流程步骤 · 辅助工具 · 全局操作（替代原左侧栏与右上角浮动操作栏） -->
+    <header class="top-nav" id="topNav" aria-label="全局导航">
+      <a class="tn-brand" href="index.html" title="返回寻镜首页">
+        <span class="tn-logo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="10" r="5.4" stroke="#fff" stroke-width="1.9" />
+            <circle cx="12" cy="10" r="1.8" fill="#fff" />
+            <path d="M12 15.4 L9.6 20.4 H14.4 Z" fill="#fff" />
+          </svg>
+        </span>
+        <span class="tn-brand-text"><strong>寻镜</strong><em>LENSPIN</em></span>
+      </a>
+
+      <div class="tn-mode" role="group" aria-label="切换创作模式">
+        <button type="button" class="tn-mode-btn" data-project-mode="comic" aria-pressed="false" title="AI 漫剧：高德空间分镜 · 步行衔接 · 剧后打卡">AI 漫剧</button>
+        <button type="button" class="tn-mode-btn is-active" data-project-mode="live" aria-pressed="true" title="真人剧：勘景地图 · 光影排期 · 后勤路线">真人剧</button>
+      </div>
+
+      <span class="tn-sep" aria-hidden="true"></span>
+
+      <nav class="tn-steps" role="tablist" aria-label="创作流程">
+        <a class="tn-tab is-active" href="#script" data-tab="script" role="tab" aria-selected="true" title="输入剧本、选择目标城市与取景范围">
+          <i class="tn-no">1</i><span>剧本</span>
+        </a>
+        <span class="tn-arrow" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+        </span>
+        <a class="tn-tab" data-tab="schedule" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1" title="先选择剧本">
+          <i class="tn-no">2</i><span>勘景排期</span>
+        </a>
+        <a class="tn-tab" data-tab="assets" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1" hidden title="先选择剧本">
+          <i class="tn-no">2</i><span>分镜画布</span>
+        </a>
+
+      </nav>
+
+      <div class="tn-actions">
+        <label class="tn-date" title="拍摄日。太阳方位角和高度角按该日、点位经纬度、上海时区（UTC+8）用 NOAA 太阳位置公式计算">
+          <span>拍摄日</span>
+          <input type="date" id="shootDateInput" />
+        </label>
+        <button type="button" class="tn-tool tn-tool--quiet" id="topTraceBtn" aria-pressed="false" aria-label="调用账本" title="高德调用账本。淘汰原因在候选列表下方，这里只记已经返回的接口">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
+          <span>调用账本</span>
+        </button>
+
+        <button type="button" class="tn-tool" id="settingsBtn" aria-haspopup="dialog" title="设置：高德 API Key · 大模型 API Key">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>设置</span>
+          <i class="tn-dot" id="settingsDot" hidden title="尚未填写高德 Key，地图使用内置配置"></i>
+        </button>
+
+        <button type="button" class="export-btn" id="openPublishBtn" aria-pressed="false" style="display:none">
+          <span id="publishBtnLabel">发布与交付</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 自适应主工作面板：随 app[data-layout] 在 左360px / 左440px / 底部横向画廊 / 居中宽画布 间无缝切换 -->
+    <section class="side-panel" id="sidePanel" aria-label="工作台面板">
+      <div class="panel-scroll" id="panelContent"></div>
+    </section>
+
+    <!-- 可叠加的 Spatial Trace 溯源抽屉（任意工作态下均可从右侧滑出，不打断主流程） -->
+    <aside class="trace-drawer" id="traceDrawer" aria-label="空间决策可追溯日志" aria-hidden="true">
+      <div class="trace-drawer-head">
+        <div>
+          <h2>高德调用账本</h2>
+          <p id="traceDrawerSub">只记已经返回的接口。淘汰原因在勘景页当前幕的候选列表下方。</p>
+        </div>
+        <button type="button" class="modal-close" id="closeTraceBtn" aria-label="关闭溯源抽屉">×</button>
+      </div>
+      <div class="trace-drawer-body" id="traceDrawerBody"></div>
+    </aside>
+
+    <!-- 漫剧画布 · MCP 对接与外部场景导出抽屉 -->
+    <aside class="mcp-drawer" id="mcpDrawer" aria-label="MCP 与外部工作流导出" aria-hidden="true">
+      <div class="trace-drawer-head">
+        <div>
+          <h2>MCP 对接与场景导出</h2>
+          <p id="mcpDrawerSub">对外主能力 · 其他 AI 提交剧本，取回每幕选景和拍摄顺序</p>
+        </div>
+        <button type="button" class="modal-close" id="closeMcpBtn" aria-label="关闭 MCP 导出抽屉">×</button>
+      </div>
+      <div class="mcp-drawer-body" id="mcpDrawerBody"></div>
+    </aside>
+
+    <!-- 设置：高德 API Key / 大模型 API Key（仅保存在本机浏览器） -->
+    <div class="settings-modal" id="settingsModal" hidden>
+      <div class="settings-mask" id="settingsMask"></div>
+      <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="settings-head">
+          <div>
+            <h2 id="settingsTitle">设置</h2>
+            <p>没填 Key 就是模拟数据。密钥只保存在当前浏览器；Web 服务 Key 只会发给本机寻镜服务，用来代调高德与千舆。</p>
+          </div>
+          <button type="button" class="modal-close" id="settingsCloseBtn" aria-label="关闭设置">×</button>
+        </div>
+
+        <div class="settings-body">
+          <label class="settings-field">
+            <span class="settings-label">高德 API Key <em id="amapKeyState" class="key-state"></em></span>
+            <div class="key-row">
+              <input type="password" id="amapKeyInput" class="key-input" autocomplete="off" spellcheck="false" placeholder="留空＝模拟地图；填高德 Web 端(JS API) Key 后刷新生效" />
+              <button type="button" class="key-eye" data-eye="amapKeyInput" aria-label="显示或隐藏">显示</button>
+            </div>
+            <small>决定是否加载真实高德地图、地点检索和天气。它不能调用路径规划 2.0 和专属地图。</small>
+          </label>
+
+          <label class="settings-field">
+            <span class="settings-label">安全密钥 securityJsCode <em id="amapSecState" class="key-state"></em></span>
+            <div class="key-row">
+              <input type="password" id="amapSecInput" class="key-input" autocomplete="off" spellcheck="false" placeholder="JS Key 开启了安全密钥时填写。保存后刷新，驾车路网才会带上它" />
+              <button type="button" class="key-eye" data-eye="amapSecInput" aria-label="显示或隐藏">显示</button>
+            </div>
+            <small>自己的 JS Key 开启了安全密钥时一起填写。</small>
+          </label>
+
+          <label class="settings-field">
+            <span class="settings-label">高德 Web 服务 Key <em id="amapWebKeyState" class="key-state"></em></span>
+            <div class="key-row">
+              <input type="password" id="amapWebKeyInput" class="key-input" autocomplete="off" spellcheck="false" placeholder="留空＝路线和客流用模拟数据；填 Web 服务类型的 Key" />
+              <button type="button" class="key-eye" data-eye="amapWebKeyInput" aria-label="显示或隐藏">显示</button>
+            </div>
+            <small>填了之后：转场走路径规划 2.0，发布页可生成专属地图，候选地点可查千舆逐小时客流（消耗千舆积分，需点按钮）。耗时一律标成查询时刻预估。</small>
+          </label>
+
+          <div class="settings-field settings-group">
+            <span class="settings-label">大模型 <em id="llmKeyState" class="key-state"></em></span>
+            <label class="settings-sub">
+              <span>接口地址</span>
+              <input type="text" id="llmBaseUrlInput" class="key-input key-input--plain" autocomplete="off" spellcheck="false" placeholder="https://api.openai.com/v1" />
+            </label>
+            <label class="settings-sub">
+              <span>模型</span>
+              <input type="text" id="llmModelInput" class="key-input key-input--plain" autocomplete="off" spellcheck="false" placeholder="如 gpt-4o-mini、deepseek-chat" />
+            </label>
+            <label class="settings-sub">
+              <span>API Key</span>
+              <div class="key-row">
+                <input type="password" id="llmKeyInput" class="key-input" autocomplete="off" spellcheck="false" placeholder="粘贴大模型服务的 API Key" />
+                <button type="button" class="key-eye" data-eye="llmKeyInput" aria-label="显示或隐藏">显示</button>
+              </div>
+            </label>
+            <small>可选。留空即可零费用使用本地规则拆场与高德确定性空间骨架；如需大模型润色剧本拆场或 AI 导演扩写，可填入自己的 OpenAI 兼容 Key</small>
+          </div>
+        </div>
+
+        <div class="settings-foot">
+          <button type="button" class="ghost-btn" id="settingsClearBtn">清除全部</button>
+          <div class="settings-foot-right">
+            <button type="button" class="ghost-btn" id="settingsCancelBtn">取消</button>
+            <button type="button" class="settings-save" id="settingsSaveBtn">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 剧组通告单：打印时只保留这一页 -->
+    <div class="callsheet-modal" id="callSheetModal" hidden>
+      <div class="callsheet-mask" id="callSheetMask"></div>
+      <div class="callsheet-frame">
+        <div class="callsheet-toolbar">
+          <strong>剧组单日通告单</strong>
+          <div>
+            <button type="button" class="uri-btn" id="printCallSheetBtn">打印 / 存 PDF</button>
+            <button type="button" class="uri-btn uri-btn--ghost" id="closeCallSheetBtn">关闭</button>
+          </div>
+        </div>
+        <div id="callSheetBody"></div>
+      </div>
+    </div>
+
+    <div class="parse-progress" id="parseProgress" hidden>
+      <strong id="parseProgressTitle">高德空间解算</strong>
+      <span id="parseProgressStep">准备调用</span>
+      <i id="parseProgressBar"></i>
+    </div>
+
+    <!-- 轻量提示条 -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/data.js?v=5"></script>
+  <script src="js/workspace-data.js?v=17"></script>
+  <script src="js/amap-config.js?v=4"></script>
+  <script src="js/amap-mock.js?v=6"></script>
+  <script src="js/qr-encoder.js?v=2"></script>
+  <script type="module" src="js/workspace.js?v=41"></script>
+  <script type="module" src="js/demo-player.js?v=7"></script>
+</body>
+</html>
